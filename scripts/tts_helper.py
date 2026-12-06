@@ -200,7 +200,7 @@ async def _synthesize_one(
         for attempt in range(2):
             try:
                 communicate = edge_tts_mod.Communicate(text, voice)
-                await communicate.save(out_path)
+                await asyncio.wait_for(communicate.save(out_path), timeout=20.0)
                 if os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
                     return True
             except Exception as exc:
@@ -266,7 +266,16 @@ def enrich_cards_with_tts(
     if not unique_map:
         return cards, 0
 
-    status_map = asyncio.run(_run_batch(list(unique_map.values()), en_voice, zh_voice, force))
+    status_map: Dict[str, bool] = {}
+    pending_tasks: List[Tuple[str, str, str]] = []
+    for text, lang, out_path in unique_map.values():
+        if not force and os.path.isfile(out_path) and os.path.getsize(out_path) > 256:
+            status_map[out_path] = True
+        else:
+            pending_tasks.append((text, lang, out_path))
+
+    if pending_tasks:
+        status_map.update(asyncio.run(_run_batch(pending_tasks, en_voice, zh_voice, force)))
     generated_count = sum(1 for ok in status_map.values() if ok)
 
     updated = [dict(c) for c in cards]

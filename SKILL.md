@@ -28,7 +28,7 @@ Classify each note into one of the supported patterns before generating cards:
 3. **Declarative Cloze Notes** (Underlined black text + red answer) -> Cloze underlined keyword
 4. **Classical Chinese** (文言文字词释义与句子翻译) -> Blue highlight `<font color="#0066cc"><b>...</b></font>` + dual `{{c1::...}}`
 5. **Pure Black / Textbook Fallback** -> Cloze shortest key term or threshold condition
-6. **Image-Based Cards** (实验装置图/示意图) -> Full-context crop + `cards.json` + `.apkg`
+6. **Image-Based Cards** (实验装置图/示意图) -> Leak-free crop (`crop_helper.py` with `--auto-mask-red`/`--mask`) + `cards.json` + `.apkg`
 7. **English Grammar Cloze Errors** (语法填空错题) -> `{{c1::答案}}` + `{{c1::考点}}` + tag (`裸填`/`动词`/`冠词`/`其他`)
 8. **English Writing Notes** (作文中英好句) -> Topic tag + Chinese prompt + `{{c1::英文整句}}` (or `Basic` card)
 9. **English High-Frequency Vocabulary** (高频词汇/短语) -> Blue word + `{{c1::中文释义}}` + example sentence + `💡例句译文`
@@ -83,5 +83,6 @@ When the user asks to deduplicate cards, follow [references/ankiconnect-dedup.md
 
 - **MathJax & Cloze Collision**: Never put `{{c1::...}}` inside `\(...\)` or `$$...$$`, and never leave bare `\ce{...}` outside `\(...\)`. If a cloze ends with `}`, add a trailing space before `}}` (or wrap in `\( ... \)`).
 - **HTML Escaping**: Never escape `<br>`, `<b>`, `<font>`, `<small>` into `&lt;` / `&gt;`.
-- **TTS Answer Leaking**: Never put answer-revealing English/dictation `[sound:...]` on the front of Cloze cards; use `tts_helper.py` / `--tts` so answer audio goes into `Extra`.
+- **TTS & Image Answer Leaking**: Never leave red-pen answers, `×`/`√` marks, or answer labels exposed on the front image (`text`)—use `scripts/crop_helper.py` (`--auto-mask-red` / `--mask`) to put masked `*_q.jpg` on front and unmasked `*_a.jpg` in `Extra`. Similarly, never put answer-revealing English/dictation `[sound:...]` on the front of Cloze cards.
+- **Classical Chinese Dedup Scope**: Different classical Chinese sentences testing the same word or grammar point (e.g. two distinct sentences both testing `宾语前置` or `名词作动词`) are **NOT duplicates**—only match on the same original classical sentence.
 - **Progress Protection in Dedup**: Never delete or suspend cards with `reps > 0`. Always use `dedup_ankiconnect.py` (`suspend` + `tag:auto_dup`) for reversible isolation.

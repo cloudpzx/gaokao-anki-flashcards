@@ -31,7 +31,7 @@ from typing import Dict, List, Optional, Tuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ankiconnect_client import AnkiConnectClient, AnkiConnectError
-from card_utils import load_cards_json, save_cards_json, strip_for_semantic, strip_html
+from card_utils import SUBJECT_PREFIX_RE, load_cards_json, save_cards_json, strip_for_semantic, strip_html
 from gen_apkg import parse_txt_to_cards
 
 CJK_SPAN_RE = re.compile(r'[\u4e00-\u9fff]+')
@@ -127,6 +127,39 @@ def _extract_en_headwords(raw_primary: str, cloze_answers: List[str]) -> set:
         if EN_SINGLE_TERM_RE.match(t) and len(t) >= 3:
             terms.add(t.lower())
     return terms
+
+
+def _is_classical_chinese(rec: dict) -> bool:
+    """Return True if a card belongs to Classical Chinese (文言文)."""
+    if rec.get('subject') != '语文':
+        return False
+    deck = rec.get('deck', '')
+    module = rec.get('module', '')
+    raw = rec.get('raw_primary', '')
+    return ('文言' in deck) or ('文言' in module) or ('【重点字】' in raw) or ('【全句译文】' in raw)
+
+
+def _extract_classical_sentence(raw_primary: str) -> str:
+    """Extract only the original classical Chinese quote (CJK chars only, no definitions/translations)."""
+    body = SUBJECT_PREFIX_RE.sub('', raw_primary or '')
+    head = re.split(r'(?:<br\s*/?>|<b>\s*【重点字】|【重点字】)', body, maxsplit=1, flags=re.IGNORECASE)[0]
+    head_clean = strip_html(head)
+    return ''.join(CJK_SPAN_RE.findall(head_clean))
+
+
+def _classical_sentence_similarity(sent_a: str, sent_b: str) -> Tuple[float, float]:
+    """Return (char_dice, bigram_containment) between two CJK-only classical quotes."""
+    if not sent_a or not sent_b:
+        return 0.0, 0.0
+    ca, cb = set(sent_a), set(sent_b)
+    char_dice = (2.0 * len(ca & cb)) / (len(ca) + len(cb))
+    ba = {sent_a[i:i + 2] for i in range(len(sent_a) - 1)}
+    bb = {sent_b[i:i + 2] for i in range(len(sent_b) - 1)}
+    if ba and bb:
+        bi_cont = len(ba & bb) / min(len(ba), len(bb))
+    else:
+        bi_cont = 1.0 if sent_a == sent_b else 0.0
+    return char_dice, bi_cont
 
 
 def _extract_primary_text_from_anki_note(note: dict) -> Tuple[str, str]:
@@ -361,7 +394,17 @@ def scan_duplicates(
                 rh = _extract_en_headwords(ref.get('raw_primary', ''), ref.get('cloze_answers', []))
                 if ch & rh:
                     en_head_match = 0.78
-            blended = max(tfidf_sim, cjk_lex, en_head_match, 0.60 * tfidf_sim + 0.25 * cjk_lex + 0.15 * ans_ov)
+
+            # Classical Chinese: different original sentences with the same grammar/word point are NOT duplicates
+            if _is_classical_chinese(cand) and _is_classical_chinese(ref):
+                sa = _extract_classical_sentence(cand.get('raw_primary', ''))
+                sb = _extract_classical_sentence(ref.get('raw_primary', ''))
+                char_dice, bi_cont = _classical_sentence_similarity(sa, sb)
+                if bi_cont < 0.50 and char_dice < 0.60:
+                    continue
+                blended = max(0.50 * char_dice + 0.50 * bi_cont, 0.60 * tfidf_sim + 0.40 * bi_cont)
+            else:
+                blended = max(tfidf_sim, cjk_lex, en_head_match, 0.60 * tfidf_sim + 0.25 * cjk_lex + 0.15 * ans_ov)
             if blended >= threshold:
                 scored_matches.append((blended, tfidf_sim, ans_ov, ref))
 

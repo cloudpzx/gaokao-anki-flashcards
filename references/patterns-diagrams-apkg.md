@@ -6,9 +6,15 @@ Use `cards.json` -> `scripts/gen_apkg.py` whenever cards include cropped diagram
 
 ## Pattern 6: Image-Based Knowledge Cards (带图片知识点卡)
 
-### Cropping Principles
-1. **Full Context Cropping**: For multi-grid apparatus tables or exercise figures, crop the **entire cell block** (diagram + sub-question text + red handwritten corrections) into `media/full_cell_NN.jpg` (or `media/card_NN_desc.jpg`).
-2. **Cognitive Load**: Keep each card focused on 1–3 high-value blanks (`{{c1::...}}`). If a single diagram tests > 3 independent sub-questions, split into separate cards referencing the same image file (the image is deduplicated inside `.apkg`).
+### Leak-Free Cropping Principles (严禁正面截图泄题)
+1. **Clean Diagram First**: Whenever possible, crop **only the clean diagram / blank apparatus** without any red-pen answers, `×`/`√` marks, or handwritten corrections, and convert all question text and corrections into structured `{{c1::...}}` text clozes.
+2. **Dual-Image Masking (`crop_helper.py`)**: When the cropped region **must** include surrounding text, labels, or red-pen markings that would reveal the answer on the card front:
+   - Run `scripts/crop_helper.py crop` with `--auto-mask-red` (auto-detects and covers red-ink handwriting) and/or `--mask x1,y1,x2,y2` (masks black-ink answers or printed labels).
+   - Put the **masked question image** (`card_NN_q.jpg`) in `"text"` (front), and put the **unmasked original image** (`<img src="card_NN_a.jpg">`) in `"extra"` (back, visible only after flipping!).
+   ```bash
+   python <skill_path>/scripts/crop_helper.py crop photo.jpg --bbox 0.05,0.10,0.48,0.45 --out media/card_01 --auto-mask-red
+   ```
+3. **Cognitive Load**: Keep each card focused on 1–3 high-value blanks (`{{c1::...}}`). If a single diagram tests > 3 independent sub-questions, split into separate cards referencing the same image file (the image is deduplicated inside `.apkg`).
 
 ### `cards.json` Schema
 
@@ -16,11 +22,11 @@ Use `cards.json` -> `scripts/gen_apkg.py` whenever cards include cropped diagram
 [
   {
     "card_type": "cloze",
-    "text": "[化学-蒸馏实验] <img src=\"card_01_蒸馏.jpg\"><br><br><b>【填空】</b>碎瓷片的作用是 {{c1::防暴沸}}；温度计水银球位于 {{c1::支管口处}}。<br><small>💡提示：冷凝水下进上出</small>",
-    "extra": "蒸馏利用互溶液体沸点差异分离。",
+    "text": "[化学-蒸馏实验] <img src=\"card_01_q.jpg\"><br><br><b>【填空】</b>碎瓷片的作用是 {{c1::防暴沸}}；温度计水银球位于 {{c1::支管口处}}。<br><small>💡提示：冷凝水下进上出</small>",
+    "extra": "原图核对：<img src=\"card_01_a.jpg\"><br>蒸馏利用互溶液体沸点差异分离。",
     "tags": ["化学实验", "蒸馏"],
-    "deck": "高考::化学::实验",
-    "media": ["media/card_01_蒸馏.jpg"]
+    "deck": "高考::化学::物质性质与实验",
+    "media": ["media/card_01_q.jpg", "media/card_01_a.jpg"]
   },
   {
     "card_type": "basic",

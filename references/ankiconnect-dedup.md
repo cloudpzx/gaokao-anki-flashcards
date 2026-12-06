@@ -51,6 +51,7 @@ Read `dedup_candidates.json` and evaluate each pair in `pairs[]`. Output `dedup_
 ```
 
 **Critical Gaokao False-Positive Checks** (mark `"is_duplicate": false` even if similarity is high):
+- **Classical Chinese different-sentence rule (文言文“异句同考点不算重”)**: Two cards with **different original classical sentences** that happen to share the same word meaning, 通假字, 词类活用, or 特殊句式 (e.g., two different sentences both testing `之`, `乎`, `宾语前置`, or `名词作动词`) are **NOT duplicates** — seeing the same grammar/word across diverse sentences is essential for Gaokao transfer. (`scan` automatically skips pairing different classical sentences.) Only the **exact same original sentence** (or an overlapping clause of the same sentence testing the same word) counts as duplicate.
 - Different cell division stages or phases (`有丝分裂前期` vs `减数第一次分裂前期`)
 - Opposite conditions or quantity modifiers (`少量` vs `过量`, `浓硫酸` vs `稀硫酸`, `常温` vs `标况`)
 - Same word/character testing different meanings or parts of speech (`之` 作代词 vs 主谓取消独立性；`adapt` vs `adopt`)
