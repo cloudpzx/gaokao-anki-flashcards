@@ -10,11 +10,11 @@
    - 黑红双色手写笔记、正误判断纠错、纯黑印刷/手写文本；
    - **文言文字词与翻译**：蓝字高亮重点字（`<font color="#0066cc">`），字词义项与全句译文同 `c1` 双挖空防泄题；
    - **理综实验装置图（带图防泄题）**：自动校正照片方向，支持 `crop_helper.py` 自动遮挡红笔答案/批注（正面遮挡图 `*_q.jpg`，背面原图 `*_a.jpg`），一键打包 `.apkg`；
-   - **英语专项**：语法填空错题自动四分类（裸填/动词/冠词/其他）、作文好句话题打标、高频词汇/短语例句卡。
+   - **英语专项**：语法填空错题自动四分类（裸填/动词/冠词/其他）、作文好句话题打标、高频词汇/短语例句卡（例句目标词自动加粗高亮、按场景/考法精准打 Tag、默认附带单词/短语正面朗读，例句不加朗读）。
 2. **全自动免费 TTS 语音嵌入（`edge-tts`）**：
-   - 支持一键为英语词汇/例句/作文和语文古诗文/文言文合成自然朗读 `.mp3`，自动区分正面/背面（防听音泄题），打包进 `.apkg` 或推送到 Anki。
+   - 支持一键为英语词汇/短语（仅词条正面内联朗读，例句默认不配音）、英语作文/语法填空和语文古诗文/文言文合成自然朗读 `.mp3`，自动区分正面/背面（防听音泄题），打包进 `.apkg` 或推送到 Anki。
 3. **全场景 `.apkg` 打包与质量校验**：
-   - 同时支持 `.json` 与 `.txt` 输入、支持 `Cloze 挖空` 与 `Basic 问答` 双模板、内置 AnkiDroid 深色模式（`.nightMode`）CSS、确定性牌组/卡片 ID，并提供 `validate_cards.py` 自动防呆检查（MathJax 嵌套、HTML 转义、换行破坏等）。
+   - 同时支持 `.json` 与 `.txt` 输入、支持 `Cloze 挖空` 与 `Basic 问答` 双模板、内置 AnkiDroid 深色模式（`.nightMode`）CSS、确定性牌组/卡片 ID，并提供 `validate_cards.py` 自动防呆检查（化学式 HTML `<sub>`/`<sup>` 规范、MathJax 嵌套、HTML 转义、换行破坏等）。
 4. **AnkiConnect + Python + AI 零成本语义去重**：
    - 保护已复习老卡（`reps > 0` 严格只读），用本地 TF-IDF/n-gram 初筛 + Agent 语义复核抓出“同考点异表述”重复卡，安全暂停并打上 `auto_dup` 标签，同时生成含“移花接木合并建议”的对照报告。
 
@@ -61,9 +61,11 @@ pip install -r requirements.txt
 mkdir -p ~/.dsh/skills
 git clone https://github.com/cloudpzx/gaokao-anki-flashcards.git ~/.dsh/skills/gaokao-anki-flashcards
 pip install genanki edge-tts
+# 若需使用实验装置图裁剪遮挡（crop_helper.py），再补装 pillow（或直接 pip install -r ~/.dsh/skills/gaokao-anki-flashcards/requirements.txt）
 ```
 
-> **升级技能**：进入 `~/.dsh/skills/gaokao-anki-flashcards` 运行 `git pull` 即可同步最新功能。
+> **其他 Agent 生态**：Antigravity / Claude Code / Codex 用户也可直接 `git clone` 到全局或项目技能目录（如 `~/.agents/skills/`、`~/.claude/skills/` 或 `.agent/skills/`）。
+> **升级技能**：进入技能目录运行 `git pull` 即可同步最新功能。
 
 - **带图/带语音一键制卡（推荐 `.apkg`）**：
   - 使用 `--tts-optional` 可自动为英语/古诗文合成 MP3 并打包进 `.apkg`（无网络时自动降级跳过配音不报错），手机文件管理器点击 `.apkg` 用 **AnkiDroid** 打开即可导入；

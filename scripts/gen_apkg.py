@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from card_utils import (
     deterministic_guid,
     deterministic_id,
+    enrich_vocab_card,
     extract_media_refs,
     load_cards_json,
     sanitize_tags,
@@ -48,6 +49,9 @@ SHARED_CSS = (
     '}'
     ' .cloze { font-weight: bold; color: #0066cc; }'
     ' small { color: #555; }'
+    ' sub, sup { font-size: 75%; line-height: 0; position: relative; vertical-align: baseline; }'
+    ' sup { top: -0.45em; }'
+    ' sub { bottom: -0.25em; }'
     ' .nightMode.card, .nightMode .card, .night_mode.card, .night_mode .card { color: #e6e6e6; background: #1e1e1e; }'
     ' .nightMode .cloze, .night_mode .cloze { color: #66b3ff; }'
     ' .nightMode small, .night_mode small { color: #aaaaaa; }'
@@ -146,6 +150,9 @@ def build_apkg(
     media_dir: str = '',
     tts_subjects: str = '英语,语文',
     strict_validate: bool = False,
+    en_voice: str = '',
+    zh_voice: str = '',
+    include_vocab_examples: bool = False,
 ) -> None:
     """Read cards JSON/TXT and produce an .apkg package."""
     input_dir = os.path.dirname(os.path.abspath(input_path)) or '.'
@@ -160,14 +167,20 @@ def build_apkg(
         print('Error: input contains 0 cards.', file=sys.stderr)
         sys.exit(1)
 
+    cards = [enrich_vocab_card(c) for c in cards]
+
     if use_tts or tts_optional:
         try:
-            from tts_helper import enrich_cards_with_tts
+            from tts_helper import DEFAULT_EN_VOICE, DEFAULT_ZH_VOICE, enrich_cards_with_tts
             allowed = {s.strip() for s in tts_subjects.split(',') if s.strip()} if tts_subjects else None
             cards, tts_count = enrich_cards_with_tts(
                 cards,
                 media_dir=effective_media_dir,
+                en_voice=en_voice or DEFAULT_EN_VOICE,
+                zh_voice=zh_voice or DEFAULT_ZH_VOICE,
                 allowed_subjects=allowed,
+                include_vocab_examples=include_vocab_examples,
+                base_dir=input_dir,
             )
             print(f'[TTS] Active audio files generated/reused: {tts_count}')
         except Exception as exc:
@@ -262,6 +275,13 @@ def main() -> None:
     parser.add_argument('--tts', action='store_true', help='Synthesize and embed edge-tts MP3 audio')
     parser.add_argument('--tts-optional', action='store_true', help='Try TTS audio and fall back cleanly if offline')
     parser.add_argument('--tts-subjects', default='英语,语文', help='Subjects enabled for --tts')
+    parser.add_argument('--en-voice', default='', help='Optional English edge-tts voice (e.g. en-GB-SoniaNeural)')
+    parser.add_argument('--zh-voice', default='', help='Optional Chinese edge-tts voice')
+    parser.add_argument(
+        '--vocab-examples',
+        action='store_true',
+        help='Also synthesize English vocab example sentences on card back (disabled by default)',
+    )
     parser.add_argument('--media-dir', default='', help='Media directory (defaults to <input_dir>/media)')
     parser.add_argument('--strict', action='store_true', help='Fail if validation warnings occur')
     args = parser.parse_args()
@@ -274,6 +294,9 @@ def main() -> None:
         media_dir=args.media_dir,
         tts_subjects=args.tts_subjects,
         strict_validate=args.strict,
+        en_voice=args.en_voice,
+        zh_voice=args.zh_voice,
+        include_vocab_examples=args.vocab_examples,
     )
 
 

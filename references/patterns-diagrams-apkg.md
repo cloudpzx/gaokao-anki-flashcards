@@ -43,15 +43,15 @@ Use `cards.json` -> `scripts/gen_apkg.py` whenever cards include cropped diagram
 
 ## TTS Audio Embedding (`edge-tts`, Free & Zero API Key)
 
-- **When to enable**: Pass `--tts` to `gen_apkg.py` or `ankiconnect_sync.py`, or run `scripts/tts_helper.py` beforehand.
-- **Anti-leak placement rules** (handled automatically by `tts_helper.py`):
-  - `[英语-高频词汇]`: Target English term audio `[sound:...]` goes on **front**; example sentence audio goes to **back (`extra`)**.
+- **When to enable**: Pass `--tts` (or `--tts-optional`) to `gen_apkg.py` or `--tts` to `ankiconnect_sync.py`, or run `scripts/tts_helper.py` beforehand. **Enabled by default for Pattern 9 English Vocabulary/Phrase cards** unless user asks for text-only output.
+- **Anti-leak & placement rules** (handled automatically by `tts_helper.py`):
+  - `[英语-高频词汇]`: Synthesizes **only the target English word/phrase** and places `[sound:...]` inline on **front** right after `<font color="#0066cc"><b>...</b></font>` (or moves to `extra` if the English term itself is clozed). **Example sentences (`【例句助记】`) are NOT synthesized by default** (pass `--vocab-examples` only if explicitly requested).
   - `[英语-写作]` & `[英语-语法填空]`: Reconstructed complete English audio goes strictly to **back (`extra`)** so Anki autoplay never leaks the answer before flipping.
   - `[语文-文言文]`: Original classical sentence goes on **front**; `[语文-默写]` goes strictly to **back (`extra`)**.
 - **Caching**: Audio files are cached in `media/tts_cache/tts_<sha1>.mp3` by voice + text hash.
 - **Per-card override fields** (optional in `cards.json`):
   - `"tts": false` — skip TTS for this card
-  - `"tts_text"`, `"tts_lang"` (`"en"`|`zh"`), `"tts_position"` (`"front"`|`back"`|`none"`)
+  - `"tts_text"`, `"tts_lang"` (`"en"`|`zh"`), `"tts_position"` (`"front"`|`back"`|`none"`), `"tts_examples": true`
 
 ---
 

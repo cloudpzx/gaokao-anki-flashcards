@@ -27,7 +27,7 @@ All cards prepend `[学科-模块考点]`, retain black-pen wording verbatim whe
 - **Visual traits**: Declarative sentence with underlines and red keywords on/above the line.
 - **Rule**: Keep surrounding black text verbatim; convert only the underlined red keyword to `{{c1::...}}`.
 - **Template**: `[学科-模块考点] 黑笔语境前缀 {{c1::横线上的红笔词}} 黑笔语境后缀。`
-- **Example**: `[化学-卤化银] \( \ce{AgF} \) {{c1::易溶}}于水。<br><small>💡提示：\( \ce{AgCl} \)、\( \ce{AgBr} \)、\( \ce{AgI} \) 均难溶且有感光性</small>`
+- **Example**: `[化学-卤化银] AgF {{c1::易溶}}于水。<br><small>💡提示：AgCl、AgBr、AgI 均难溶且有感光性</small>`
 
 ---
 
@@ -86,8 +86,12 @@ All cards prepend `[学科-模块考点]`, retain black-pen wording verbatim whe
 - **Rules**:
   1. Highlight the target English word/phrase in `<font color="#0066cc"><b>word/phrase</b></font>`.
   2. Cloze only the core Chinese meaning(s) under `<b>【中文释义】</b>`.
-  3. Add a concise, natural Gaokao-level example sentence under `<b>【例句助记】</b>` and its translation in `<small>💡例句译文：...</small>` (outside cloze).
-- **Template**: `[英语-高频词汇] <font color="#0066cc"><b>wake-up call</b></font><br><br><b>【中文释义】</b>{{c1::警钟 / 警示}}<br><br><b>【例句助记】</b>The sudden illness served as a wake-up call for him to change his unhealthy lifestyle.<br><small>💡例句译文：这场突如其来的疾病敲响了警钟，促使他改变不健康的生活方式。</small>`
+  3. Add a concise, natural Gaokao-level example sentence under `<b>【例句助记】</b>` and **bold (`<b>...</b>`) the target word/phrase (including inflected/conjugated forms like `strode into`, `licked`, `put ourselves in another's skin`) inside the example sentence**, followed by `<small>💡例句译文：...</small>` (outside cloze). (`gen_apkg.py` and `ankiconnect_sync.py` also auto-bold missed example sentences as a safety fallback.)
+  4. **Scene & Function Tags (精准打标)**: Keep source tags (e.g. `手写词汇`), and add 1–3 specific tags per card instead of applying identical generic tags to every row:
+     - **Function / Exam Type**: `高频短语`, `写作表达`, `读后续写`, `阅读高频`, `熟词生义`
+     - **Scene / Topic**: `动作神态`, `心理情绪`, `环保生态`, `科技生活`, `文化艺术`, `社会议题`, `教育成长`, `医疗健康`, `逻辑衔接`
+  5. **Default Word/Phrase Audio (No Example Audio)**: Unless the user explicitly asks for pure text without audio, always package via `gen_apkg.py ... --tts-optional` (or push via `ankiconnect_sync.py --tts`) so each card automatically embeds pronunciation `[sound:...]` for **only the target word/phrase** placed inline right after `<font color="#0066cc"><b>...</b></font>` on the front. Do **not** generate audio for `【例句助记】` example sentences.
+- **Template**: `[英语-高频词汇] <font color="#0066cc"><b>wake-up call</b></font><br><br><b>【中文释义】</b>{{c1::警钟 / 警示}}<br><br><b>【例句助记】</b>The sudden illness served as a <b>wake-up call</b> for him to change his unhealthy lifestyle.<br><small>💡例句译文：这场突如其来的疾病敲响了警钟，促使他改变不健康的生活方式。</small>`
 - **Deck**: `高考::英语::词汇`
 
 ---

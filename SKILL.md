@@ -31,7 +31,7 @@ Classify each note into one of the supported patterns before generating cards:
 6. **Image-Based Cards** (实验装置图/示意图) -> Leak-free crop (`crop_helper.py` with `--auto-mask-red`/`--mask`) + `cards.json` + `.apkg`
 7. **English Grammar Cloze Errors** (语法填空错题) -> `{{c1::答案}}` + `{{c1::考点}}` + tag (`裸填`/`动词`/`冠词`/`其他`)
 8. **English Writing Notes** (作文中英好句) -> Topic tag + Chinese prompt + `{{c1::英文整句}}` (or `Basic` card)
-9. **English High-Frequency Vocabulary** (高频词汇/短语) -> Blue word + `{{c1::中文释义}}` + example sentence + `💡例句译文`
+9. **English High-Frequency Vocabulary** (高频词汇/短语) -> Blue word + inline front word/phrase audio (no example audio) + `{{c1::中文释义}}` + example sentence with `<b>target</b>` bolded + `💡例句译文` + scene/function tags (`高频短语`/`读后续写`/`动作神态`/`心理情绪`/`熟词生义` etc.)
 10. **Science Mistake Attribution & Scenario Dictation** (理科错题归因 / 语文情景默写)
 
 - For text-based pattern templates & examples (Patterns 1–5, 7–10), read [references/patterns-text-subjects.md](references/patterns-text-subjects.md).
@@ -56,12 +56,12 @@ python <skill_path>/scripts/validate_cards.py <output.txt|cards.json> --strict
 ```
 
 Choose the delivery mode matching the request and environment:
-- **Pure-Text Cards (`.txt`)**: Write UTF-8 without BOM using raw HTML tags (no `&lt;`/`&gt;`).
-- **Packaged `.apkg` (Images, Audio `--tts`, or Mobile One-Tap AnkiDroid Import)**:
+- **Pure-Text Cards (`.txt`)**: Write UTF-8 without BOM using raw HTML tags (no `&lt;`/`&gt;`). *(For **Pattern 9 English Vocabulary/Phrases**, always also build the `.apkg` with `--tts-optional` or push with `--tts` by default so word/phrase pronunciation audio is included—unless the user explicitly asks for text-only output without audio.)*
+- **Packaged `.apkg` (English Vocabulary Audio by Default, Images, Audio `--tts`, or Mobile One-Tap AnkiDroid Import)**:
   ```bash
   python <skill_path>/scripts/gen_apkg.py <cards.json|cards.txt> <output.apkg> --tts-optional
   ```
-  `--tts` / `--tts-optional` uses free `edge-tts` with content-hash caching (`<input_dir>/media/tts_cache/`), places answer audio strictly on the back (`Extra`) so answers never leak, and `--tts-optional` falls back cleanly to a non-audio `.apkg` if offline on mobile.
+  `--tts` / `--tts-optional` uses free `edge-tts` with content-hash caching (`<input_dir>/media/tts_cache/`). For `[英语-高频词汇]`, it synthesizes **only the target word/phrase** inline right after `<font color="#0066cc"><b>...</b></font>` on the card front (**do not** synthesize `【例句助记】` example sentences); for answer-revealing cards (`[英语-写作]`, `[英语-语法填空]`, `[语文-默写]`), audio goes strictly on the back (`Extra`) so answers never leak. `--tts-optional` falls back cleanly to a non-audio `.apkg` if offline on mobile.
 - **Direct Push via AnkiConnect** (Desktop only, when Anki is running on `127.0.0.1:8765`):
   ```bash
   python <skill_path>/scripts/ankiconnect_sync.py <cards.json|cards.txt> [--tts] [--batch-tag import::YYMMDD]
@@ -81,8 +81,11 @@ When the user asks to deduplicate cards, follow [references/ankiconnect-dedup.md
 
 ## Critical Gotchas
 
-- **MathJax & Cloze Collision**: Never put `{{c1::...}}` inside `\(...\)` or `$$...$$`, and never leave bare `\ce{...}` outside `\(...\)`. If a cloze ends with `}`, add a trailing space before `}}` (or wrap in `\( ... \)`).
-- **HTML Escaping**: Never escape `<br>`, `<b>`, `<font>`, `<small>` into `&lt;` / `&gt;`.
+- **Chemistry Formulas & Equations (HTML `<sub>`/`<sup>` Only — Never Plain Text, Never `\ce{...}`)**: Always format chemical formulas, ions, charges, and reaction equations using raw HTML `<sub>`/`<sup>` and standard Unicode reaction symbols (`→`, `⇌`, `↑`, `↓`, `·`, `&lt;`, `&gt;`), e.g. `CO<sub>2</sub>`, `SO<sub>4</sub><sup>2-</sup>`, `O<sub>2</sub><sup>2-</sup>`, `2Al + 2OH<sup>-</sup> + 6H<sub>2</sub>O → {{c1::2[Al(OH)<sub>4</sub>]<sup>-</sup> + 3H<sub>2</sub>↑}}`.
+  - **NEVER** leave plain ASCII formulas (`H2O`, `S2O3^2-`, `Cr2O72-`, `2e-`, `v_H2`), otherwise subscripts/superscripts won't render.
+  - **NEVER** use `\ce{...}` (`mhchem`) or `&lt;=&gt;` — `mhchem`/MathJax fails to render equations on AnkiDroid/offline WebViews, collides with `{{c1::...}}` clozes, and misparses ions like `CO32-`/`O22-`. `validate_cards.py` and `ankiconnect_sync.py` both reject plain-text formulas and `\ce{...}`.
+- **MathJax & Cloze Collision**: When using MathJax `\(...\)` or `$$...$$` for pure math expressions, never put `{{c1::...}}` inside `\(...\)` or `$$...$$`. If a cloze ends with `}`, add a trailing space before `}}` (or wrap in `\( ... \)`).
+- **HTML Escaping**: Never escape `<br>`, `<b>`, `<font>`, `<small>`, `<sub>`, `<sup>` into `&lt;` / `&gt;` (use `&lt;` / `&gt;` only for math comparison operators `<` and `>`).
 - **TTS & Image Answer Leaking**: Never leave red-pen answers, `×`/`√` marks, or answer labels exposed on the front image (`text`)—use `scripts/crop_helper.py` (`--auto-mask-red` / `--mask`) to put masked `*_q.jpg` on front and unmasked `*_a.jpg` in `Extra`. Similarly, never put answer-revealing English/dictation `[sound:...]` on the front of Cloze cards.
 - **Classical Chinese Dedup Scope**: Different classical Chinese sentences testing the same word or grammar point (e.g. two distinct sentences both testing `宾语前置` or `名词作动词`) are **NOT duplicates**—only match on the same original classical sentence.
 - **Progress Protection in Dedup**: Never delete or suspend cards with `reps > 0`. Always use `dedup_ankiconnect.py` (`suspend` + `tag:auto_dup`) for reversible isolation.
