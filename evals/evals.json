@@ -4,40 +4,63 @@
     {
       "id": 1,
       "prompt": "用户上传化学蒸馏装置图 + '制卡'",
-      "expected_output": "生成 .apkg 文件，图片打包在内，含多个 c1 挖空",
+      "expected_output": "生成 .apkg 文件，图片打包在内，含多个 c1 挖空并通过校验",
       "files": [],
       "expectations": [
         "输出包含 .apkg 文件",
         "卡片中包含 <img src=\"...\"> 标签",
         "使用 {{c1::}} 进行挖空（不使用 c2、c3 等不同编号）",
         "包含 [学科-模块考点] 前缀标签",
-        "至少有 2 个不同的 {{c1::}} 挖空点"
+        "至少有 2 个不同的 {{c1::}} 挖空点",
+        "通过 scripts/validate_cards.py --strict 校验"
       ]
     },
     {
       "id": 2,
-      "prompt": "用户上传一页英语语法填空错题照片",
-      "expected_output": "生成 .txt 文件，每道题正确分类",
+      "prompt": "用户上传一页英语语法填空错题照片，要求生成带发音的 .apkg",
+      "expected_output": "生成 .apkg 文件，每道题正确分类并仅在背面 Extra 嵌入朗读音频",
       "files": [],
       "expectations": [
-        "输出 .txt 文件含固定 5 行 header（#separator:tab 等）",
-        "每张卡的 Tags 列包含 裸填/动词/冠词/其他 之一",
-        "Deck 列为 高考::英语::语法填空",
+        "每张卡 Tags 包含 裸填/动词/冠词/其他 之一",
+        "Deck 为 高考::英语::语法填空",
         "答案和考点都用 {{c1::}} 挖空（同 c1 编号）",
+        "朗读音频 [sound:...] 放在 Extra（背面）而非正面，防止听音泄题",
         "HTML 标签未被转义（无 &lt; 或 &gt;）"
       ]
     },
     {
       "id": 3,
-      "prompt": "用户上传英语作文笔记照片",
-      "expected_output": "生成 .txt 文件，中英对照，英文整句挖空",
+      "prompt": "用户上传英语词汇/作文笔记照片",
+      "expected_output": "生成规范格式卡片，高频词汇走 Pattern 9，作文好句走 Pattern 8",
       "files": [],
       "expectations": [
-        "输出 .txt 文件含固定 5 行 header",
-        "卡片正面显示中文，英文在 {{c1::}} 中",
-        "Tags 列包含话题分类标签（如 传统文化、科技创新 等）",
-        "Deck 列为 高考::英语::写作",
-        "英文表达忠实于笔记原文（不做润色改写）"
+        "高频词汇使用 高考::英语::词汇 且英文高亮、中文释义挖空",
+        "英语作文使用 高考::英语::写作 且正面显示中文、英文在 {{c1::}} 中或 Basic 背面",
+        "英文表达忠实于笔记原文（不做润色改写）",
+        "通过 validate_cards.py 校验无 MathJax/HTML 冲突"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "用户要求把化学方程式与数学不等式错题制卡（含 \\ce{} 和 \\( ... \\)）",
+      "expected_output": "生成通过 validate_cards.py --strict 校验的卡片",
+      "files": [],
+      "expectations": [
+        "绝不将 {{c1::...}} 嵌套在 \\(...\\) 内部",
+        "不存在裸露在 \\(...\\) 外部的 \\ce{...}",
+        "不存在无空格结尾的 }}} 粘连"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "用户请求对 Anki 高考牌组进行语义去重，保留已有复习进度",
+      "expected_output": "执行 scan -> AI 语义复核 -> apply 隔离重复新卡",
+      "files": [],
+      "expectations": [
+        "通过 dedup_ankiconnect.py scan 区分 reps>0 保护池与 is:new 待检池",
+        "AI 复核过滤掉高相似度但考点不同的高考易混干扰项",
+        "对确认重复的新卡仅执行 suspend + addTags('auto_dup')，绝不暂停或删除 reps>0 老卡",
+        "输出含「更优内容可合并到老卡」建议的 dedup_report.md"
       ]
     }
   ]
