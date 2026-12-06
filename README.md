@@ -20,6 +20,18 @@
 
 ---
 
+## 🤖 不会用终端？直接发给你的 Agent 帮你装（推荐）
+
+把下面这段话直接复制发给 **DSH Go / Antigravity / Claude Code** 等 Agent，它会自动帮你在手机或电脑上装好：
+
+- **首次安装（复制整句发给 Agent）**：
+  > 请帮我安装 `https://github.com/cloudpzx/gaokao-anki-flashcards.git` 这个 Anki 制卡技能到当前环境的技能目录（如 `~/.dsh/skills/gaokao-anki-flashcards` 或对应 Agent 的 skills 目录），并安装 `genanki` 和 `edge-tts`（如需裁剪图片再装 `pillow`），装好后检查一下 `SKILL.md` 和脚本是否能正常调用。
+
+- **以后升级（复制整句发给 Agent）**：
+  > 请帮我把已安装的 `gaokao-anki-flashcards` 技能目录执行 `git pull` 更新到最新版。
+
+---
+
 ## 💻 桌面端快速安装与使用
 
 ### 1. 安装依赖
