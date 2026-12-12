@@ -1,0 +1,41 @@
+{
+  "skill_name": "english-anki-flashcards",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "用户上传一页手写英语词汇/短语笔记照片，要求制卡",
+      "expected_output": "默认走 Pattern A（看汉语+提示词填短语），生成带背面英文整句发音的 .apkg，正面零剧透",
+      "files": [],
+      "expectations": [
+        "输出包含 .apkg 文件并通过 scripts/validate_cards.py --strict 校验",
+        "每张卡片使用 [英语-词汇填空] 前缀和 {{c1::英文短语::提示：...}} 提示占位",
+        "Deck 为 英语::词汇",
+        "💡考点 与 [sound:...] 朗读音频均位于 Extra（背面），正面无任何答案或音频剧透",
+        "完整覆盖整页所有词条与笔记例句，手写拼写小错在 Extra 中温和纠偏"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "用户上传英语语法填空错题照片，要求生成带发音的 .apkg",
+      "expected_output": "走 Pattern D，每道题正确四分类并在背面 Extra 嵌入完整例句音频",
+      "files": [],
+      "expectations": [
+        "每张卡 Tags 包含 裸填/动词/冠词/其他 之一",
+        "Deck 为 英语::语法填空",
+        "答案和语法考点共用 {{c1::...}}",
+        "朗读音频 [sound:...] 仅位于 Extra（背面）"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "用户上传英语作文/读后续写好句笔记照片",
+      "expected_output": "走 Pattern E，正面中文、英文在 {{c1::...::提示}} 中，背面带整句发音",
+      "files": [],
+      "expectations": [
+        "Deck 为 英语::写作",
+        "附带对应话题或场景标签（如 读后续写 / 动作神态 / 心理情绪）",
+        "英文朗读音频仅位于 Extra（背面）"
+      ]
+    }
+  ]
+}
